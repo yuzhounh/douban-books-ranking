@@ -31,7 +31,7 @@ $('#reset-all-filters').addEventListener('click',()=>{
 });
 for(const selector of ['#all-book-search','#min-rating','#min-votes']){
   $(selector).addEventListener('keydown',event=>{
-    if(event.key==='Enter'){
+    if(event.key==='Enter' && !event.isComposing && event.keyCode!==229){
       event.preventDefault();
       loadAllBooks(1);
       if(window.innerWidth<=800)closeSwitchCategoryModal();
@@ -269,16 +269,23 @@ if (mobileThemeToggle) mobileThemeToggle.addEventListener('click', toggleTheme);
 
 function openDrawer() {
   if (drawerLayer) {
-    drawerLayer.removeAttribute('hidden');
     drawerLayer.hidden = false;
+    drawerLayer.showModal();
+    drawerToggle?.setAttribute('aria-expanded', 'true');
     document.body.style.overflow = 'hidden';
   }
 }
 
+drawerLayer?.addEventListener('cancel', (event) => {
+  event.preventDefault();
+  closeDrawer();
+});
+
 function closeDrawer() {
   if (drawerLayer) {
-    drawerLayer.setAttribute('hidden', '');
+    drawerLayer.close();
     drawerLayer.hidden = true;
+    drawerToggle?.setAttribute('aria-expanded', 'false');
     document.body.style.overflow = '';
   }
 }
@@ -289,15 +296,20 @@ if (drawerBackdrop) drawerBackdrop.addEventListener('click', closeDrawer);
 
 function openSwitchCategoryModal() {
   if (switchCategoryModal) {
-    switchCategoryModal.removeAttribute('hidden');
     switchCategoryModal.hidden = false;
+    switchCategoryModal.showModal();
     document.body.style.overflow = 'hidden';
   }
 }
 
+switchCategoryModal?.addEventListener('cancel', (event) => {
+  event.preventDefault();
+  closeSwitchCategoryModal();
+});
+
 function closeSwitchCategoryModal() {
   if (switchCategoryModal) {
-    switchCategoryModal.setAttribute('hidden', '');
+    switchCategoryModal.close();
     switchCategoryModal.hidden = true;
     document.body.style.overflow = '';
   }
@@ -321,15 +333,20 @@ if (mobileDrawerSwitchCategory) {
 
 function openFormulaModal() {
   if (formulaModal) {
-    formulaModal.removeAttribute('hidden');
     formulaModal.hidden = false;
+    formulaModal.showModal();
     document.body.style.overflow = 'hidden';
   }
 }
 
+formulaModal?.addEventListener('cancel', (event) => {
+  event.preventDefault();
+  closeFormulaModal();
+});
+
 function closeFormulaModal() {
   if (formulaModal) {
-    formulaModal.setAttribute('hidden', '');
+    formulaModal.close();
     formulaModal.hidden = true;
     document.body.style.overflow = '';
   }
@@ -361,18 +378,11 @@ if (mobileDrawerSearch) {
 }
 
 window.addEventListener('keydown', (e) => {
+  if (e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || e.isComposing || e.keyCode === 229 || e.repeat || document.activeElement?.isContentEditable) return;
   const isInputActive = ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName);
   if ((e.key === 'd' || e.key === 'D') && !isInputActive) {
     e.preventDefault();
     toggleTheme();
-  } else if (e.key === 'Escape') {
-    if (switchCategoryModal && !switchCategoryModal.hidden) {
-      closeSwitchCategoryModal();
-    } else if (formulaModal && !formulaModal.hidden) {
-      closeFormulaModal();
-    } else if (drawerLayer && !drawerLayer.hidden) {
-      closeDrawer();
-    }
   }
 });
 

@@ -6,7 +6,7 @@
   <meta name="description" content="浏览和筛选豆瓣读书公开列表中的全部书籍、标签、豆列、丛书与 Top 250 排行">
   <title>豆瓣读书排行榜</title>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/style.css?v=20261212-2">
   <link rel="stylesheet" href="assets/mobile.css">
   <style>[hidden]{display:none!important}</style>
 </head>
@@ -47,7 +47,7 @@
               <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
             </svg>
           </a>
-          <button type="button" id="mobile-drawer-toggle" class="mobile-drawer-toggle" aria-label="打开导航与设置菜单" title="打开导航与设置菜单">
+          <button type="button" id="mobile-drawer-toggle" aria-controls="mobile-drawer-layer" aria-expanded="false" class="mobile-drawer-toggle" aria-label="打开导航与设置菜单" title="打开导航与设置菜单">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <line x1="3" y1="6" x2="21" y2="6"></line>
               <line x1="3" y1="12" x2="21" y2="12"></line>
@@ -59,9 +59,9 @@
     </nav>
 
     <!-- 移动端侧滑抽屉菜单（全局设置与功能导航） -->
-    <div id="mobile-drawer-layer" class="mobile-drawer-layer" hidden role="presentation">
+    <dialog id="mobile-drawer-layer" class="mobile-drawer-layer" hidden aria-label="快捷设置与导航">
       <div id="mobile-drawer-backdrop" class="mobile-drawer-backdrop"></div>
-      <aside class="mobile-drawer-panel" role="dialog" aria-modal="true" aria-label="快捷设置与导航">
+      <aside class="mobile-drawer-panel">
         <div class="mobile-drawer-head">
           <div class="drawer-brand">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--green);">
@@ -70,7 +70,7 @@
             </svg>
             <span>豆瓣读书</span>
           </div>
-          <button type="button" id="mobile-drawer-close" class="mobile-drawer-close" aria-label="关闭菜单">
+          <button type="button" id="mobile-drawer-close" autofocus class="mobile-drawer-close" aria-label="关闭菜单">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -134,10 +134,10 @@
           </div>
         </div>
       </aside>
-    </div>
+    </dialog>
 
     <!-- 专职切换类别与来源弹出卡片 -->
-    <div id="switch-category-modal" class="modal-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="switchCategoryModalTitle">
+    <dialog id="switch-category-modal" class="modal-overlay" hidden aria-labelledby="switchCategoryModalTitle">
       <div class="modal-card switch-category-card">
         <div class="modal-header">
           <div class="modal-title" id="switchCategoryModalTitle">
@@ -146,7 +146,7 @@
             </svg>
             <span>切换来源与类别</span>
           </div>
-          <button type="button" id="closeSwitchCategoryModal" class="modal-close-x" aria-label="关闭切换类别" title="关闭">
+          <button type="button" id="closeSwitchCategoryModal" autofocus class="modal-close-x" aria-label="关闭切换类别" title="关闭">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -157,16 +157,16 @@
           <div id="modal-category-slot"></div>
         </div>
       </div>
-    </div>
+    </dialog>
 
     <!-- 评分公式说明弹窗 -->
-    <div id="formula-modal" class="modal-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="formulaModalTitle">
+    <dialog id="formula-modal" class="modal-overlay" hidden aria-labelledby="formulaModalTitle">
       <div class="modal-card">
         <div class="modal-header">
           <div class="modal-title" id="formulaModalTitle">
             <span>📐 综合评分公式与规则</span>
           </div>
-          <button type="button" id="closeFormulaModal" class="modal-close-x" aria-label="关闭公式说明" title="关闭">
+          <button type="button" id="closeFormulaModal" autofocus class="modal-close-x" aria-label="关闭公式说明" title="关闭">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -185,7 +185,7 @@
           </ul>
         </div>
       </div>
-    </div>
+    </dialog>
   <header class="hero">
     <div class="hero-inner">
       <p class="eyebrow">DOUBAN BOOKS ARCHIVE</p>
@@ -291,6 +291,6 @@
   </footer>
   <script src="assets/i18n.js?v=20261031-1" defer></script>
   <script src="assets/pages-data.js?v=20261031-1" defer></script>
-  <script src="assets/app.js?v=20261212-1" defer></script>
+  <script src="assets/app.js?v=20261212-2" defer></script>
 </body>
 </html>

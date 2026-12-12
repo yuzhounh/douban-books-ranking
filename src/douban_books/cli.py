@@ -14,7 +14,7 @@ from .exporter import export_rows
 from .models import SourceSpec
 from .legacy import import_legacy_dataset
 from .legacy_tag_export import export_updated_legacy_tags, snapshot_legacy_tags
-from .pages_site import build_pages_site
+from .pages_site import build_pages_site, validate_site_output
 from .pages_publish import DEFAULT_REPOSITORY, publish_pages
 from .ranking import rank_books
 from .storage import Database
@@ -127,6 +127,8 @@ def _add_db_argument(parser: argparse.ArgumentParser) -> None:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
+        if args.command in {"build-pages", "finalize"} and not args.db.is_file():
+            raise ValueError(f"工作数据库不存在: {args.db}")
         if args.command == "crawl":
             return _crawl(args)
         if args.command == "export":
@@ -327,6 +329,7 @@ def _publish_pages(args: argparse.Namespace) -> int:
 
 def _finalize(args: argparse.Namespace) -> int:
     with Database(args.db) as database:
+        validate_site_output(database, args.pages_dir)
         report = create_analysis(database, args.analysis_dir, top_n=args.top, delta=args.delta)
         tags = export_updated_legacy_tags(database, args.tags_dir, delta=args.delta)
         pages = build_pages_site(database, args.pages_dir, delta=args.delta)

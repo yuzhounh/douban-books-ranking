@@ -248,8 +248,8 @@ function applyTheme(theme) {
 
   const navSun = document.getElementById('theme-icon-sun');
   const navMoon = document.getElementById('theme-icon-moon');
-  if (navSun) navSun.style.display = isDark ? 'none' : 'inline-block';
-  if (navMoon) navMoon.style.display = isDark ? 'inline-block' : 'none';
+  if (navSun) navSun.style.display = isDark ? 'inline-block' : 'none';
+  if (navMoon) navMoon.style.display = isDark ? 'none' : 'inline-block';
 
   const drawerSun = document.getElementById('drawer-theme-icon-sun');
   const drawerMoon = document.getElementById('drawer-theme-icon-moon');
@@ -394,6 +394,8 @@ function updateMobileCategoryLabel(subLabel) {
 // 动态响应式转移 Tabs 和 Source-Panel（桌面端在顶部和侧边，移动端在切类弹窗中）
 function syncCategoryPlacement() {
   const isMobile = window.innerWidth <= 800;
+  if (window.innerWidth > 720 && drawerLayer && !drawerLayer.hidden) closeDrawer();
+  if (!isMobile && switchCategoryModal && !switchCategoryModal.hidden) closeSwitchCategoryModal();
   const desktopCatSlot = document.getElementById('desktop-category-slot');
   const desktopSrcSlot = document.getElementById('desktop-source-slot');
   const modalCatSlot = document.getElementById('modal-category-slot');

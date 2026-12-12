@@ -149,3 +149,10 @@ def test_crawl_does_not_skip_series_418(tmp_path, monkeypatch) -> None:
 
     assert result == 2
     assert calls == ["1"]
+
+
+def test_site_commands_do_not_create_a_missing_database(tmp_path):
+    db = tmp_path / "not-present.sqlite3"
+    for command in ("build-pages", "finalize"):
+        assert main([command, "--db", str(db)]) == 2
+        assert not db.exists()

@@ -111,7 +111,7 @@ python -m pytest
 
 ## 更新与发布
 
-在主项目完成抓取后，使用已有书籍记录的工作数据库重新生成并发布。默认读取当前工作目录下的 `data/douban_books.sqlite3`；仓库中的静态 JSON 不会自动导入数据库，数据库不存在时会创建空库。
+在主项目完成抓取后，使用已有书籍记录的工作数据库重新生成并发布。默认读取当前工作目录下的 `data/douban_books.sqlite3`；仓库中的静态 JSON 不会自动导入数据库，生成网站和最终处理要求已有非空工作库，缺失时会停止并保留旧网站。
 
 ```powershell
 python -m douban_books finalize

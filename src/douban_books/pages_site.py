@@ -5,9 +5,10 @@ import hashlib
 import json
 import math
 from pathlib import Path
-import shutil
+from tempfile import TemporaryDirectory
 from typing import Any, Iterable, Mapping
 
+from .pages_publish import MANAGED_PATHS, install_outputs
 from .ranking import integrated_score
 from .storage import Database
 from .pages_shards import write_all_pages
@@ -26,12 +27,33 @@ def build_pages_site(
     min_doulist_books: int = 10,
 ) -> dict[str, Any]:
     """Build a dependency-free static site suitable for a GitHub project page."""
-    out_dir.mkdir(parents=True, exist_ok=True)
+    out_dir = out_dir.resolve()
+    validate_site_output(database, out_dir)
+    out_dir.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=out_dir.parent, prefix=".pages-") as temp:
+        candidate = Path(temp)
+        stats = _render_site(database, candidate, delta, min_tag_books, min_doulist_books)
+        with install_outputs(candidate, out_dir, list(MANAGED_PATHS)):
+            database.set_metadata("pages_site_completed_at", stats["generated_at"])
+    return stats
+
+
+def validate_site_output(database: Database, out_dir: Path) -> None:
+    out_dir = out_dir.resolve()
+    if database.path.resolve().is_relative_to(out_dir) or (out_dir / ".git").exists():
+        raise ValueError("网站输出目录与数据库或源码重叠")
+    if out_dir.exists() and any(out_dir.iterdir()) and not (
+        (out_dir / "index.html").is_file() and (out_dir / "data/catalog.json").is_file()
+    ):
+        raise ValueError("已有目录不是独立的网站输出目录")
+    if database.connection.execute("SELECT 1 FROM books LIMIT 1").fetchone() is None:
+        raise ValueError("数据库中没有书目，保留已有网站")
+
+
+def _render_site(database: Database, out_dir: Path, delta: float,
+                 min_tag_books: int, min_doulist_books: int) -> dict[str, Any]:
     for name in ("assets", "data"):
-        target = out_dir / name
-        if target.exists():
-            shutil.rmtree(target)
-        target.mkdir()
+        (out_dir / name).mkdir()
 
     categories: dict[str, list[dict[str, Any]]] = {
         "top250": [],
@@ -47,6 +69,8 @@ def build_pages_site(
         ),
         delta,
     )
+    if not all_rows:
+        raise ValueError("书目为空，保留已有网站")
     all_books_payload = {
         "count": len(all_rows),
         "page_size": PAGE_SIZE,
@@ -138,7 +162,6 @@ def build_pages_site(
         encoding="utf-8",
         newline="\n",
     )
-    database.set_metadata("pages_site_completed_at", generated_at)
     return {
         "generated_at": generated_at,
         "sources": sum(len(items) for items in categories.values()),
@@ -256,7 +279,7 @@ python -m pytest
 
 ## 更新与发布
 
-在主项目完成抓取后，使用已有书籍记录的工作数据库重新生成并发布。默认读取当前工作目录下的 `data/douban_books.sqlite3`；仓库中的静态 JSON 不会自动导入数据库，数据库不存在时会创建空库。
+在主项目完成抓取后，使用已有书籍记录的工作数据库重新生成并发布。默认读取当前工作目录下的 `data/douban_books.sqlite3`；仓库中的静态 JSON 不会自动导入数据库，生成网站和最终处理要求已有非空工作库，缺失时会停止并保留旧网站。
 
 ```powershell
 python -m douban_books finalize

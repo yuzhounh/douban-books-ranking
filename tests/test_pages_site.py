@@ -211,3 +211,25 @@ def test_i18n_formula_and_mobile_rating_translation() -> None:
     assert "html[lang=\"en\"]" in mobile_css
     assert "content: 'Rating ';" in mobile_css
     assert "content: ' votes';" in mobile_css
+
+
+def test_generation_failure_keeps_previous_site(tmp_path, monkeypatch):
+    site = tmp_path / "site"
+    (site / "data").mkdir(parents=True)
+    (site / "data/catalog.json").write_text("old")
+    (site / "index.html").write_text("old")
+    with Database(tmp_path / "books.sqlite3") as database:
+        with pytest.raises(ValueError, match="没有书目"):
+            build_pages_site(database, site)
+        database.import_legacy_books([BookListing(1, "Example", 8, 10, None, "https://example.org")])
+        with pytest.raises(ValueError, match="重叠"):
+            build_pages_site(database, tmp_path)
+
+        def fail(*args):
+            raise OSError("disk full")
+
+        monkeypatch.setattr(pages_site, "_site_readme", fail)
+        with pytest.raises(OSError, match="disk full"):
+            build_pages_site(database, site)
+    assert (site / "data/catalog.json").read_text() == "old"
+    assert (site / "index.html").read_text() == "old"

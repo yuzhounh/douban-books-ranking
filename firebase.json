@@ -1,6 +1,6 @@
 {
   "hosting": {
-    "public": "dist_netlify/performance-20261023",
+    "public": "dist_netlify/20261223 Author Column",
     "ignore": [
       "firebase.json",
       "**/.*",

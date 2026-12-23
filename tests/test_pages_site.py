@@ -5,7 +5,7 @@ import pytest
 
 from douban_books import pages_site
 from douban_books.models import BookListing, SourceSpec
-from douban_books.pages_site import _rank, build_pages_site
+from douban_books.pages_site import _rank, author_from_metadata, build_pages_site
 from douban_books.ranking import rank_books
 from douban_books.storage import Database
 
@@ -19,7 +19,7 @@ def test_packaged_templates_match_published_ui_and_workflow() -> None:
 
 def test_build_pages_site_separates_sources_and_preserves_tag_membership(tmp_path: Path) -> None:
     books = [
-        BookListing(1, "高分 <书>", 9.0, 1000, None, "https://book.douban.com/subject/1/"),
+        BookListing(1, "高分 <书>", 9.0, 1000, "余华 / 作家出版社 / 2012-8 / 28.00元", "https://book.douban.com/subject/1/"),
         BookListing(2, "普通书", 7.0, 20, None, "https://book.douban.com/subject/2/"),
         BookListing(3, "标签外新书", 9.8, 9999, None, "https://book.douban.com/subject/3/"),
     ]
@@ -47,6 +47,9 @@ def test_build_pages_site_separates_sources_and_preserves_tag_membership(tmp_pat
     assert index_html.index('id="all-threshold-controls"') > index_html.index('class="books-head"')
     assert "查找榜单" not in index_html
     assert '<th class="rating-count">评价人数</th>' in index_html
+    assert '<section class="workspace">' in index_html and "showing-all" not in index_html
+    assert index_html.index('id="all-book-search"') < index_html.index('id="all-threshold-controls"')
+    assert 'id="rating-options"' not in index_html
     assert 'href="assets/mobile.css"' in index_html
     assert (tmp_path / "site" / "assets" / "mobile.css").read_text("utf-8") == pages_site.MOBILE_CSS
     app_js = (tmp_path / "site" / "assets" / "app.js").read_text("utf-8")
@@ -58,6 +61,7 @@ def test_build_pages_site_separates_sources_and_preserves_tag_membership(tmp_pat
     assert '<option value="50" selected>50</option>' in index_html
     assert ".status-row{display:flex" in style_css
     assert "th.rating-count,td.rating-count{text-align:right;padding-right:48px}" in style_css
+    assert ".showing-all" not in style_css
     assert stats == {
         "generated_at": stats["generated_at"],
         "sources": 4,
@@ -80,7 +84,11 @@ def test_build_pages_site_separates_sources_and_preserves_tag_membership(tmp_pat
     tag_file = tag_source["files"][0]
     tag_payload = json.loads((tmp_path / "site" / tag_file).read_text("utf-8"))
     assert [book["id"] for book in tag_payload["books"]] == [1, 2]
-    assert set(tag_payload["books"][0]) == {"id", "title", "rating", "rating_count", "url"}
+    assert set(tag_payload["books"][0]) == {"id", "title", "author", "rating", "rating_count", "url"}
+    assert tag_payload["books"][0]["author"] == "余华"
+    assert tag_payload["books"][1]["author"] is None
+    all_books = json.loads((tmp_path / "site" / "data" / "all-books.json").read_text("utf-8"))
+    assert [row[4] for row in all_books["books"]] == [None, "余华", None]
     assert 3 not in {book["id"] for book in tag_payload["books"]}
     assert (tmp_path / "site" / "index.html").exists()
     assert (tmp_path / "site" / "assets" / "app.js").exists()
@@ -101,6 +109,22 @@ def test_build_pages_site_separates_sources_and_preserves_tag_membership(tmp_pat
     style = (tmp_path / "site" / "assets" / "style.css").read_text("utf-8")
     assert ".source-list{margin-top:16px;max-height:1200px" in style
     assert "搜索全部书籍" in (tmp_path / "site" / "index.html").read_text("utf-8")
+
+
+@pytest.mark.parametrize(
+    ("metadata", "expected"),
+    [
+        ("余华 / 作家出版社 / 2012-8 / 28.00元", "余华"),
+        ("作者: [英] 乔治·奥威尔 / 出版社: 上海译文出版社 / 出版年: 2007", "[英] 乔治·奥威尔"),
+        ("作者: [美]以塞亚・伯林 / [美]苏珊·桑塔格 / 出版社: 新世界出版社", "[美]以塞亚・伯林 / [美]苏珊·桑塔格"),
+        ("出版社: 中华书局 / 出版年: 1980-12", ""),
+        ("作者: / 出版社: 经济科学出版社 / 出版年: 1998-12", ""),
+        ("2003-12 / 40.00元", ""),
+        (None, ""),
+    ],
+)
+def test_author_extraction_from_list_metadata(metadata, expected) -> None:
+    assert author_from_metadata(metadata) == expected
 
 
 def test_build_pages_site_splits_large_sources_into_data_pages(tmp_path: Path) -> None:

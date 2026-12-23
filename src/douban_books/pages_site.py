@@ -5,6 +5,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+import re
 from tempfile import TemporaryDirectory
 from typing import Any, Iterable, Mapping
 
@@ -65,7 +66,7 @@ def _render_site(database: Database, out_dir: Path, delta: float,
 
     all_rows = _rank(
         database.connection.execute(
-            "SELECT douban_id, title, rating, votes FROM books"
+            "SELECT douban_id, title, rating, votes, metadata FROM books"
         ),
         delta,
     )
@@ -80,6 +81,7 @@ def _render_site(database: Database, out_dir: Path, delta: float,
                 str(row["title"]),
                 None if row["rating"] is None else float(row["rating"]),
                 None if row["votes"] is None else int(row["votes"]),
+                author_from_metadata(row["metadata"]) or None,
             ]
             for row in all_rows
         ],
@@ -194,7 +196,7 @@ def _site_readme(
 
 在线展示页面：<https://yuzhounh.github.io/douban-books-ranking/>
 
-页面首先提供“全部书籍”全库搜索，可按书名、豆瓣 ID、最低评分和最低评价人数筛选；其后按“标签、豆列、丛书、Top 250”四类来源展示综合排行榜。各来源支持名称搜索和分页浏览，点击“豆瓣”可打开对应书籍页面。
+页面首先提供“全部书籍”全库搜索，可按书名、豆瓣 ID、最低评分和最低评价人数筛选；其后按“标签、豆列、丛书、Top 250”四类来源展示综合排行榜。各来源支持名称搜索和分页浏览，点击书名可打开对应书籍页面。
 
 ## 数据快照
 
@@ -224,6 +226,7 @@ def _site_readme(
 |---|---|
 | `id` | 豆瓣书籍 subject ID |
 | `title` | 书名 |
+| `author` | 作者，从公开列表页的出版信息提取，未知时为 `null` |
 | `rating` | 豆瓣评分 |
 | `rating_count` | 评价人数 |
 | `url` | 豆瓣书籍页面链接 |
@@ -381,10 +384,54 @@ def _rank(rows: Iterable[Mapping[str, Any]], delta: float) -> list[Mapping[str, 
     return sorted(rows, key=key, reverse=True)
 
 
+_METADATA_LABEL_RE = re.compile(
+    r"^\s*(作者|原著|原作|主编|编者|译者|出版社|出版年|出版者|页数|定价|装帧|ISBN|副标题|原作名|丛书|出品方|作者简介|内容简介)\s*[:：]\s*(.*)$",
+    re.IGNORECASE,
+)
+_AUTHOR_LABELS = {"作者", "原著", "原作", "主编", "编者"}
+_PUBLISHER_RE = re.compile(
+    r"(出版社|出版公司|出版集团|书局|书店|出版有限公司|出版部|编辑部|杂志社|Publishing|Press|Editions|Verlag|Editorial)",
+    re.IGNORECASE,
+)
+_AUTHOR_ROLE_RE = re.compile(r"(?:编著|主编|编译|编辑|整理|著|编|绘|图|注|校|译|撰|编辑部|编辑委员会|编委会|等)$")
+_NON_AUTHOR_RE = re.compile(r"^(?:\d{4}[-./年].*|\d+(?:\.\d+)?\s*元|[-—–/\\]+)$")
+
+
+def author_from_metadata(metadata: str | None) -> str:
+    """Extract the credited author from Douban list metadata, if present."""
+    if not metadata:
+        return ""
+    parts = [part.strip() for part in str(metadata).split(" / ") if part.strip()]
+    if not parts:
+        return ""
+    if any(_METADATA_LABEL_RE.match(part) for part in parts):
+        values: list[str] = []
+        collecting = False
+        for part in parts:
+            match = _METADATA_LABEL_RE.match(part)
+            if match:
+                collecting = match.group(1) in _AUTHOR_LABELS
+                if collecting and match.group(2).strip():
+                    values.append(match.group(2).strip())
+            elif collecting:
+                values.append(part)
+        if values:
+            return " / ".join(values).strip()
+        if _METADATA_LABEL_RE.match(parts[0]):
+            return ""
+    first = parts[0]
+    if _NON_AUTHOR_RE.match(first):
+        return ""
+    if _PUBLISHER_RE.search(first) and not _AUTHOR_ROLE_RE.search(first):
+        return ""
+    return first
+
+
 def _book_record(row: Mapping[str, Any]) -> dict[str, Any]:
     return {
         "id": int(row["douban_id"]),
         "title": str(row["title"]),
+        "author": author_from_metadata(row["metadata"]) or None,
         "rating": None if row["rating"] is None else float(row["rating"]),
         "rating_count": None if row["votes"] is None else int(row["votes"]),
         "url": str(row["url"]),

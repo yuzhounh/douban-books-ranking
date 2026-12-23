@@ -34,6 +34,7 @@
     grid-row: 1;
     font-weight: 600;
     line-height: 1.4;
+    max-width: none;
   }
   .inline-id {
     display: inline;
@@ -44,35 +45,52 @@
     vertical-align: baseline;
     font-variant-numeric: tabular-nums;
   }
-  /* 隐藏独立的 ID 列和外链列 */
+  /* 隐藏独立的 ID 列 */
   td:nth-child(2), td.id {
     display: none !important;
   }
-  td:nth-child(6), td.book-link-col {
-    display: none !important;
-  }
-  /* 第 2 行：评分 + 评价人数 */
-  td:nth-child(4), td.rating {
-    grid-column: 2;
+  /* 第 2 行：作者 */
+  td:nth-child(4), td.author {
+    grid-column: 2 / -1;
     grid-row: 2;
+    max-width: none;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: normal;
+    line-height: 1.45;
+    text-align: left;
+  }
+  td:nth-child(4)::before, td.author::before {
+    content: '作者 ';
+    color: var(--muted);
+    font-weight: normal;
+    font-size: 13px;
+  }
+  html[lang="en"] td:nth-child(4)::before, html[lang="en"] td.author::before {
+    content: 'Author ';
+  }
+  /* 第 3 行：评分 + 评价人数 */
+  td:nth-child(5), td.rating {
+    grid-column: 2;
+    grid-row: 3;
     color: var(--green);
     font-weight: 600;
     white-space: nowrap;
     text-align: left;
     font-size: 13.5px;
   }
-  td:nth-child(4)::before, td.rating::before {
+  td:nth-child(5)::before, td.rating::before {
     content: '评分 ';
     color: var(--muted);
     font-weight: normal;
     font-size: 13px;
   }
-  html[lang="en"] td:nth-child(4)::before, html[lang="en"] td.rating::before {
+  html[lang="en"] td:nth-child(5)::before, html[lang="en"] td.rating::before {
     content: 'Rating ';
   }
-  td:nth-child(5), td.rating-count {
+  td:nth-child(6), td.rating-count {
     grid-column: 3;
-    grid-row: 2;
+    grid-row: 3;
     padding: 0;
     text-align: right;
     white-space: nowrap;
@@ -80,12 +98,12 @@
     font-size: 12.5px;
     color: var(--muted);
   }
-  td:nth-child(5)::after, td.rating-count::after {
+  td:nth-child(6)::after, td.rating-count::after {
     content: ' 人评价';
     color: var(--muted);
     font-size: 12px;
   }
-  html[lang="en"] td:nth-child(5)::after, html[lang="en"] td.rating-count::after {
+  html[lang="en"] td:nth-child(6)::after, html[lang="en"] td.rating-count::after {
     content: ' votes';
   }
   td[colspan], td.message {
